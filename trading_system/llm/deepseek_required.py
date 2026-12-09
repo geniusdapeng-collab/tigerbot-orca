@@ -591,11 +591,11 @@ class DeepSeekRequiredClient:
         request_slot = _CHAT_REQUEST_SLOTS if chat else nullcontext()
         try:
             with request_slot:
+                from .daily_spend import reserve, settle
+                ticket = reserve(path, request, deadline=deadline)
                 remaining = max(0.001, deadline - time.monotonic()) if tool_limits is not None else None
                 if tool_limits is not None:
                     meter["request_count"] += 1
-                from .daily_spend import reserve, settle
-                ticket = reserve(path, request)
                 dispatch = getattr(self.execution, "model_transport_dispatch", None) if chat else None
                 if dispatch is not None:
                     if not callable(dispatch):

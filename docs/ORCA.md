@@ -1,6 +1,6 @@
 # TigerBot ORCA 改造方案
 
-以 TigerBot GitHub 默认分支 `a6630d3c7749562fe3b0bedfe351d7d57bfc48a3` 为来源，发布独立 MIT 源码仓。WorkLoom 治理壳及其第三方许可随源码保留。
+以 TigerBot GitHub 默认分支 `5a026b2d8b40c66613b4edf991c2f91f1ebdd065` 为来源，发布独立 MIT 源码仓。WorkLoom 治理壳及其第三方许可随源码保留。该基线包含验收期间新合入的模型费用预留与结算更新。
 
 | 场景 | 验收 |
 | --- | --- |

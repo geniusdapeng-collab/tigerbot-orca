@@ -80,3 +80,62 @@ def test_resume_reloads_original_budget_without_shell_variables(tmp_path, monkey
     assert env["TIGERBOT_SPEND_DB"] == ledger and env["TIGERBOT_SPEND_POLICY"] == policy
     assert "TIGER_INTEL_BRAVE_API_KEY" not in env
     assert "TIGERBOT_SPEND_DB" not in run_environment(work)
+
+
+def test_waiter_admits_only_after_settlement_releases_capacity(budget, monkeypatch):
+    from threading import Event
+    import time
+
+    day_budget = {"daily_cny": 6, "valid_through": "2099-12-31"}
+    budget[1].write_text(json.dumps(day_budget))
+    path = "/chat/completions"
+    request = {"max_tokens": spend.MAX_OUTPUT_TOKENS}
+    first = spend.reserve(path, request)
+    waiting = Event()
+    observed = spend._try_reserve
+
+    def observe(*args):
+        result = observed(*args)
+        if result is None:
+            waiting.set()
+        return result
+
+    monkeypatch.setattr(spend, "_try_reserve", observe)
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        second = pool.submit(spend.reserve, path, request, deadline=time.monotonic() + 5)
+        assert waiting.wait(2)
+        assert not second.done()
+        with sqlite3.connect(budget[0]) as db:
+            assert db.execute("SELECT count(*) FROM charges").fetchone() == (1,)
+        spend.settle(first, {"usage": {"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15}}, chat=True)
+        assert second.result(timeout=3)[1] != first[1]
+    with sqlite3.connect(budget[0]) as db:
+        assert db.execute("SELECT SUM(COALESCE(settled,reserved)) FROM charges").fetchone()[0] <= 6_000_000
+
+
+def test_wait_preserves_unknown_charge_and_does_not_dispatch_after_deadline(budget):
+    import time
+    budget[1].write_text(json.dumps({"daily_cny": 6, "valid_through": "2099-12-31"}))
+    path, request = "/chat/completions", {"max_tokens": spend.MAX_OUTPUT_TOKENS}
+    first = spend.reserve(path, request)
+    spend.settle(first, {"usage": {}}, chat=True)
+    with pytest.raises(RequiredModelUnavailable) as exc:
+        spend.reserve(path, request, deadline=time.monotonic() + 0.05)
+    assert exc.value.diagnostic["code"] == "RESPONSE_DEADLINE"
+    with sqlite3.connect(budget[0]) as db:
+        assert db.execute("SELECT reserved,settled FROM charges").fetchall() == [(first[2], None)]
+    with pytest.raises(RequiredModelUnavailable) as exc:
+        spend.reserve("/v1/tools/fetch", {}, deadline=time.monotonic() - 1)
+    assert exc.value.diagnostic["code"] == "RESPONSE_DEADLINE"
+
+
+def test_genuine_daily_exhaustion_is_immediate_even_with_a_deadline(budget):
+    import time
+    budget[1].write_text(json.dumps({"daily_cny": 6, "valid_through": "2099-12-31"}))
+    path, request = "/chat/completions", {"max_tokens": spend.MAX_OUTPUT_TOKENS}
+    first = spend.reserve(path, request)
+    spend.settle(first, {"usage": {"prompt_tokens": 500_000, "completion_tokens": 0,
+                                   "total_tokens": 500_000}}, chat=True)
+    with pytest.raises(RequiredModelUnavailable) as exc:
+        spend.reserve(path, request, deadline=time.monotonic() + 1)
+    assert exc.value.diagnostic["code"] == "DAILY_SPEND_LIMIT"

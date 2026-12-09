@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import sqlite3
+import time
 from urllib.request import urlopen
 from zoneinfo import ZoneInfo
 
@@ -59,16 +60,45 @@ def check_tariff():
         raise ValueError("Tariff changed")
 
 
-def reserve(path, request):
+def _daily_authorization():
+    today = datetime.now(BEIJING).date()
+    policy = json.loads(Path(os.environ["TIGERBOT_SPEND_POLICY"]).read_text())
+    cap = policy["daily_cny"]
+    if type(cap) is not int or cap <= 0 or today > date.fromisoformat(policy["valid_through"]):
+        raise RequiredModelUnavailable("SPEND_AUTHORIZATION_BLOCKED")
+    return today.isoformat(), cap * 1_000_000
+
+
+def _try_reserve(db, path, amount, deadline, day, cap):
+    with db:
+        db.execute("BEGIN IMMEDIATE")
+        db.execute("CREATE TABLE IF NOT EXISTS days(day TEXT PRIMARY KEY)")
+        db.execute("CREATE TABLE IF NOT EXISTS charges(id INTEGER PRIMARY KEY, day TEXT NOT NULL, "
+                   "route TEXT NOT NULL, reserved INTEGER NOT NULL, settled INTEGER)")
+        db.execute("CREATE INDEX IF NOT EXISTS charges_day ON charges(day)")
+        if db.execute("SELECT 1 FROM days WHERE day=?", (day,)).fetchone() is None:
+            check_tariff()
+            db.execute("INSERT INTO days VALUES (?)", (day,))
+        committed, exposure = db.execute(
+            "SELECT COALESCE(SUM(settled),0), COALESCE(SUM(COALESCE(settled,reserved)),0) "
+            "FROM charges WHERE day=?", (day,)).fetchone()
+        if committed + amount > cap:
+            raise RequiredModelUnavailable("DAILY_SPEND_LIMIT")
+        if deadline is not None and time.monotonic() >= deadline:
+            raise RequiredModelUnavailable("RESPONSE_DEADLINE")
+        if exposure + amount > cap:
+            if deadline is None:
+                raise RequiredModelUnavailable("DAILY_SPEND_LIMIT")
+            return None
+        return db.execute("INSERT INTO charges(day,route,reserved) VALUES (?,?,?)",
+                          (day, path, amount)).lastrowid
+
+
+def reserve(path, request, *, deadline=None):
     ledger = os.environ.get("TIGERBOT_SPEND_DB")
     if ledger is None:
         return None
     try:
-        today = datetime.now(BEIJING).date()
-        policy = json.loads(Path(os.environ["TIGERBOT_SPEND_POLICY"]).read_text())
-        cap = policy["daily_cny"]
-        if type(cap) is not int or cap <= 0 or today > date.fromisoformat(policy["valid_through"]):
-            raise RequiredModelUnavailable("SPEND_AUTHORIZATION_BLOCKED")
         chat = path in {"/chat/completions", "/beta/chat/completions"}
         if chat:
             limit = request["max_tokens"]
@@ -79,22 +109,16 @@ def reserve(path, request):
             amount = TOOL_COST
         else:
             raise ValueError("Unpriced route")
-        with closing(sqlite3.connect(ledger, timeout=30)) as db, db:
-            db.execute("BEGIN IMMEDIATE")
-            db.execute("CREATE TABLE IF NOT EXISTS days(day TEXT PRIMARY KEY)")
-            db.execute("CREATE TABLE IF NOT EXISTS charges(id INTEGER PRIMARY KEY, day TEXT NOT NULL, "
-                       "route TEXT NOT NULL, reserved INTEGER NOT NULL, settled INTEGER)")
-            db.execute("CREATE INDEX IF NOT EXISTS charges_day ON charges(day)")
-            day = today.isoformat()
-            if db.execute("SELECT 1 FROM days WHERE day=?", (day,)).fetchone() is None:
-                check_tariff()
-                db.execute("INSERT INTO days VALUES (?)", (day,))
-            used, = db.execute("SELECT COALESCE(SUM(COALESCE(settled,reserved)),0) FROM charges WHERE day=?",
-                               (day,)).fetchone()
-            if used + amount > cap * 1_000_000:
-                raise RequiredModelUnavailable("DAILY_SPEND_LIMIT")
-            row = db.execute("INSERT INTO charges(day,route,reserved) VALUES (?,?,?)", (day, path, amount))
-            return ledger, row.lastrowid, amount
+        # Opening a missing ledger is a write. Check policy before SQLite creates the file.
+        day, cap = _daily_authorization()
+        with closing(sqlite3.connect(ledger, timeout=30)) as db:
+            while True:
+                row = _try_reserve(db, path, amount, deadline, day, cap)
+                if row is not None:
+                    return ledger, row, amount
+                # Other processes must be able to settle while this caller waits.
+                time.sleep(min(0.2, max(0, deadline - time.monotonic())))
+                day, cap = _daily_authorization()
     except RequiredModelUnavailable:
         raise
     except (KeyError, TypeError, ValueError, OSError, sqlite3.Error) as exc:
