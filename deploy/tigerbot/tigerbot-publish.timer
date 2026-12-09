@@ -1,0 +1,12 @@
+[Unit]
+Description=TigerBot verified research publication and receipt reconciliation
+
+[Timer]
+OnCalendar=*-*-* 07..10:00/2:00 Asia/Shanghai
+OnBootSec=3min
+Persistent=yes
+AccuracySec=1s
+Unit=tigerbot-publish.service
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,24 @@
+[Unit]
+Description=Publish a verified TigerBot paper morning report to Tiger PnL
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=tigerbot
+Group=tigerbot
+WorkingDirectory=/opt/tigerbot
+Environment=TIGERBOT_STATE_DIR=/var/lib/tigerbot
+Environment=TIGERBOT_PYTHON=/opt/tigerbot/.venv/bin/python
+Environment=PYTHONDONTWRITEBYTECODE=1
+UnsetEnvironment=LLM_API_KEY TIGERBOT_WEB_PASSWORD TIGER_PNL_RESEARCH_WRITE_TOKEN TIGER_PNL_WRITE_TOKEN
+LoadCredential=tiger-pnl-research-key:/etc/tigerbot/tiger-pnl-research-key
+ExecStart=/bin/sh /opt/tigerbot/deploy/tigerbot/launch.sh publish
+TimeoutStartSec=2min
+StateDirectory=tigerbot
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes

@@ -1,0 +1,28 @@
+[Unit]
+Description=TigerBot post-close research dispatcher
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=exec
+ExitType=cgroup
+User=tigerbot
+Group=tigerbot
+WorkingDirectory=/opt/tigerbot
+Environment=TIGERBOT_STATE_DIR=/var/lib/tigerbot
+Environment=TIGERBOT_PYTHON=/opt/tigerbot/.venv/bin/python
+Environment=PYTHONDONTWRITEBYTECODE=1
+EnvironmentFile=/etc/tigerbot/worker.env
+UnsetEnvironment=LLM_API_KEY TIGERBOT_WEB_PASSWORD TIGER_PNL_RESEARCH_WRITE_TOKEN TIGER_PNL_WRITE_TOKEN
+LoadCredential=deepseek-key:/etc/tigerbot/deepseek-key
+ExecStart=/bin/sh /opt/tigerbot/deploy/tigerbot/launch.sh tick --follow
+RuntimeMaxSec=2h 15min
+TimeoutStopSec=30s
+KillMode=control-group
+StateDirectory=tigerbot
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes

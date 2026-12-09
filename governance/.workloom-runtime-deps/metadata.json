@@ -1,0 +1,84 @@
+{
+  "schemaVersion": "workloom.runtime-deps/v1",
+  "product": {
+    "productId": "workroom-tiger",
+    "role": "industry",
+    "repository": "workloom-ai/workroom-tiger",
+    "includePlatformOps": false
+  },
+  "npmVersion": "11.17.0",
+  "targets": [
+    {
+      "platform": "darwin",
+      "arch": "arm64"
+    },
+    {
+      "platform": "darwin",
+      "arch": "x64"
+    },
+    {
+      "platform": "win32",
+      "arch": "x64"
+    }
+  ],
+  "inputs": [
+    {
+      "path": "apps/server/package.json",
+      "sha256": "1cdbc0ad2980975fd2efe3bf59c4028b5950ec4dbb6737c3aeee02a73785231e"
+    },
+    {
+      "path": "apps/web/package.json",
+      "sha256": "915896a985d7b845de02ba43f3ebcc38bcae3276b673d85c5780ae4b131039b6"
+    },
+    {
+      "path": "package.json",
+      "sha256": "9615d421f931661624c494b0baf282105ab2f60888d09745e1b48606c3fa9317"
+    },
+    {
+      "path": "packages/base/package.json",
+      "sha256": "14f84384bddf2e6833b329f441aa887ff638498fee610f30ce7537a0d547c167"
+    },
+    {
+      "path": "packages/db/package.json",
+      "sha256": "fea6bfee0ea381b1341fdfff6b31cb4b4a3f2b48329db2af610dfaa185e7d9c2"
+    },
+    {
+      "path": "packages/industry-contract/package.json",
+      "sha256": "02b574622c2cd26aa5f1fff3a94c4d45fe4900240943ec38f0c94de6a9c699d5"
+    },
+    {
+      "path": "packages/runtime/package.json",
+      "sha256": "9baceab0f88d9fd75de5690e2474dcbe1c9a6b56af74e80794a8ac2daebd349a"
+    },
+    {
+      "path": "packages/shared/package.json",
+      "sha256": "c9f5275a1929d3c576e5f484c15303c90824ad0e42ea3bfdb3432053c9ba668b"
+    },
+    {
+      "path": "pnpm-lock.yaml",
+      "sha256": "2fae0c36555a8162ccadcecc1c4d626b7bbc1b7b090c2aae76cfd1996d8026e9"
+    },
+    {
+      "path": "product.manifest.json",
+      "sha256": "793ee1ff8e0def98b2ca6da08f6334d36c483b8c33fa67937a9f0b5cd4192eaa"
+    },
+    {
+      "path": "scripts/pack-nm-merge.mjs",
+      "sha256": "8e7aa9c1e7fe10e13165802f27c6162bbda9d45ae95c97841e9484e2560856ce"
+    },
+    {
+      "path": "scripts/payload-policy.mjs",
+      "sha256": "be1035d6c7f1e12f739bbc8e94e97c3aa8a45c2fc38a605537f2eb18916a6118"
+    },
+    {
+      "path": "scripts/product-runtime.mjs",
+      "sha256": "bf8a446d4a600424b8d38189fa4cbe61a36126dc051124c71012a1ec46c439e3"
+    },
+    {
+      "path": "scripts/runtime-deps-lock.mjs",
+      "sha256": "38d5eba21ae509aec4de97000bda055ca632f0216473e1d1000eeba6b5e0a475"
+    }
+  ],
+  "manifestSha256": "e0340ff5a9ac4cb175dfe90c7af0507a3ff10bd9e77e0bd5e7ebc72443180502",
+  "packageLockSha256": "fa0a7197b91460144d85ebe291b3af094aaf0e449b88d152bce2ab5bf4031b5c"
+}

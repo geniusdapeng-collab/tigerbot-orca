@@ -1,0 +1,14 @@
+{
+  "schemaVersion": "workloom.ui-governance-state/v1",
+  "dependency": "npm:typescript@5.9.3",
+  "yamlDependency": "npm:yaml@2.9.0",
+  "updatePolicy": "stable-upgrade-pr-only",
+  "files": {
+    "scripts/verify-ui-consumer.mjs": {
+      "sha256": "9c47487def36aafb3c25b59534690a1531c323c0f13d1cb4a0acf428d0682b9e"
+    },
+    "scripts/ui-governance-rules.mjs": {
+      "sha256": "2164c1acdc97653da5fbb04fb50437a4f107129cc81dfff58d1b38ce8b95c99c"
+    }
+  }
+}

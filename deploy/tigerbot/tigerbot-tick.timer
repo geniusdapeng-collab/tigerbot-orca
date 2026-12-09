@@ -1,0 +1,12 @@
+[Unit]
+Description=TigerBot morning dispatch and reconciliation in Beijing time
+
+[Timer]
+OnCalendar=*-*-* 07..09:00/5:00 Asia/Shanghai
+OnBootSec=2min
+Persistent=yes
+AccuracySec=1s
+Unit=tigerbot-tick.service
+
+[Install]
+WantedBy=timers.target

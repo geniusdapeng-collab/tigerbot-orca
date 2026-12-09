@@ -1,0 +1,30 @@
+[Unit]
+Description=TigerBot private research workbench
+After=network.target
+
+[Service]
+Type=exec
+User=tigerbot
+Group=tigerbot
+WorkingDirectory=/opt/tigerbot
+Environment=TIGERBOT_STATE_DIR=/var/lib/tigerbot
+Environment=TIGERBOT_PYTHON=/opt/tigerbot/.venv/bin/python
+Environment=PYTHONDONTWRITEBYTECODE=1
+EnvironmentFile=/etc/tigerbot/web.env
+UnsetEnvironment=LLM_API_KEY TIGERBOT_WEB_PASSWORD TIGER_PNL_RESEARCH_WRITE_TOKEN TIGER_PNL_WRITE_TOKEN
+LoadCredential=web-password:/etc/tigerbot/web-password
+ExecStart=/bin/sh /opt/tigerbot/deploy/tigerbot/launch.sh serve
+Restart=on-failure
+RestartSec=5s
+StateDirectory=tigerbot
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+InaccessiblePaths=/proc
+SystemCallFilter=~@debug
+
+[Install]
+WantedBy=multi-user.target
